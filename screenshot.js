@@ -33,6 +33,15 @@ async function screenshot(url, options = {}) {
 
   let browser = await puppeteerWrapper.launch(puppeteerOptions);
 
+  // A browser left open on error lingers in a warm function instance.
+  try {
+    return await capture(browser, url, { format, viewport, withJs, wait, timeout, referer, dark, nomotion });
+  } finally {
+    await browser.close();
+  }
+}
+
+async function capture(browser, url, { format, viewport, withJs, wait, timeout, referer, dark, nomotion }) {
   let page = await browser.newPage();
 
   if(!withJs) {
@@ -44,12 +53,16 @@ async function screenshot(url, options = {}) {
     { name: "prefers-reduced-motion", value: nomotion ? "reduce" : "no-preference" },
   ]);
 
+  let navigation = page.goto(url, {
+    waitUntil: wait || ["load"],
+    timeout,
+    referer,
+  });
+  // After a timeout the navigation is abandoned, and closing the browser rejects it.
+  navigation.catch(() => {});
+
   let response = await Promise.race([
-    page.goto(url, {
-      waitUntil: wait || ["load"],
-      timeout,
-      referer,
-    }),
+    navigation,
     new Promise(resolve => {
       setTimeout(() => {
         resolve(false); // false is expected below
@@ -85,11 +98,7 @@ async function screenshot(url, options = {}) {
     screenshotOptions.quality = 90;
   }
 
-  let output = await page.screenshot(screenshotOptions);
-
-  await browser.close();
-
-  return output;
+  return page.screenshot(screenshotOptions);
 }
 
 export default screenshot;
