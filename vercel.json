@@ -1,5 +1,4 @@
 {
-	"fluid": false,
 	"functions": {
 		"api/screenshot.js": {
 			"includeFiles": "fonts/**"

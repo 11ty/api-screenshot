@@ -1,7 +1,16 @@
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 
-async function screenshot(url, options = {}) {
+// Fluid compute runs concurrent requests in one instance, and parallel browsers there crash each other.
+let queue = Promise.resolve();
+
+export default function screenshot(url, options) {
+  let result = queue.then(() => launchAndCapture(url, options));
+  queue = result.catch(() => {});
+  return result;
+}
+
+async function launchAndCapture(url, options = {}) {
 	let { format = "jpeg", viewport = [375, 375], dpr = 1, withJs = true, wait, timeout = 10000, referer, dark = false, nomotion = false } = options;
 
   // Must be between 500 and 13000
@@ -100,5 +109,3 @@ async function capture(browser, url, { format, viewport, withJs, wait, timeout, 
 
   return page.screenshot(screenshotOptions);
 }
-
-export default screenshot;
