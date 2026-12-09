@@ -27,7 +27,8 @@ async function screenshot(url, options = {}) {
     chromium.setGraphicsMode = false;
 
     puppeteerOptions.executablePath = await chromium.executablePath();
-    puppeteerOptions.args = chromium.args;
+    // Concurrent browsers in one instance can exhaust the small shared /dev/shm.
+    puppeteerOptions.args = [...chromium.args, "--disable-dev-shm-usage"];
     puppeteerOptions.headless = chromium.headless;
   }
 
@@ -42,7 +43,9 @@ async function screenshot(url, options = {}) {
 }
 
 async function capture(browser, url, { format, viewport, withJs, wait, timeout, referer, dark, nomotion }) {
-  let page = await browser.newPage();
+  // A second tab is another renderer inside the --single-process browser.
+  let [page] = await browser.pages();
+  page ??= await browser.newPage();
 
   if(!withJs) {
     await page.setJavaScriptEnabled(false);
